@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Court Data Fetcher</title>
+    <!-- This line imports Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+      /* A simple animation for our loading spinner */
+      .loader {
+        border: 4px solid #f3f3f3; /* Light grey */
+        border-top: 4px solid #3498db; /* Blue */
+        border-radius: 50%;
+        width: 40px;
+        height: 40px;
+        animation: spin 1s linear infinite;
+      }
+
+      @keyframes spin {
+        0% {
+          transform: rotate(0deg);
+        }
+        100% {
+          transform: rotate(360deg);
+        }
+      }
+    </style>
+  </head>
+  <body
+    class="bg-gray-100 flex items-center justify-center min-h-screen font-sans"
+  >
+    <div class="w-full max-w-4xl mx-auto p-6 md:p-8">
+      <div class="bg-white rounded-xl shadow-lg p-8">
+        <header class="mb-8 text-center">
+          <h1 class="text-3xl font-bold text-gray-800">
+            Court Case Data Fetcher
+          </h1>
+          <p class="text-gray-500 mt-2">Delhi High Court</p>
+        </header>
+
+        <!-- Case Input Form -->
+        <form id="case-form" class="space-y-6">
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div>
+              <label
+                for="case-type"
+                class="block text-sm font-medium text-gray-700 mb-1"
+                >Case Type</label
+              >
+              <select
+                id="case-type"
+                name="case-type"
+                class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500"
+              >
+                <option>W.P.(C)</option>
+                <option>CS(OS)</option>
+                <option>FAO</option>
+                <option>RFA</option>
+                <option>O.M.P.</option>
+                <option>CRL.M.C.</option>
+              </select>
+            </div>
+            <div>
+              <label
+                for="case-number"
+                class="block text-sm font-medium text-gray-700 mb-1"
+                >Case Number</label
+              >
+              <input
+                type="text"
+                id="case-number"
+                name="case-number"
+                class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500"
+                placeholder="e.g., 1234"
+              />
+            </div>
+            <div>
+              <label
+                for="case-year"
+                class="block text-sm font-medium text-gray-700 mb-1"
+                >Year</label
+              >
+              <input
+                type="text"
+                id="case-year"
+                name="case-year"
+                class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500"
+                placeholder="e.g., 2023"
+              />
+            </div>
+          </div>
+
+          <!-- This is where the CAPTCHA image and input will appear later -->
+          <div id="captcha-section" class="hidden pt-4 text-center border-t">
+            <label class="block text-sm font-medium text-gray-700 mb-2"
+              >Please enter the text from the image below</label
+            >
+            <div class="flex justify-center items-center gap-4 mb-4">
+              <img
+                id="captcha-image"
+                src=""
+                alt="CAPTCHA Image"
+                class="border rounded-md"
+              />
+              <div id="captcha-loader" class="loader hidden"></div>
+            </div>
+            <input
+              type="text"
+              id="captcha-input"
+              class="w-full md:w-1/2 mx-auto px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500"
+              placeholder="Enter CAPTCHA here"
+            />
+          </div>
+
+          <!-- Action Buttons -->
+          <div class="flex justify-center pt-4">
+            <button
+              type="submit"
+              id="submit-button"
+              class="bg-indigo-600 text-white font-semibold py-2 px-6 rounded-md hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition duration-150"
+            >
+              Get Case Details
+            </button>
+          </div>
+        </form>
+
+        <!-- This is where we will show a loading message -->
+        <div id="loading-indicator" class="hidden text-center py-8">
+          <div class="loader inline-block"></div>
+          <p class="text-gray-600 mt-2">
+            Fetching case details... Please wait.
+          </p>
+        </div>
+
+        <!-- This is where we will show error messages -->
+        <div
+          id="error-message"
+          class="hidden bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-md my-6 text-center"
+        >
+          <!-- Error content will be inserted here -->
+        </div>
+
+        <!-- This is where the final results will be displayed -->
+        <div id="results-section" class="hidden mt-10 border-t pt-8">
+          <h2 class="text-2xl font-bold text-gray-800 mb-6 text-center">
+            Case Details
+          </h2>
+          <div class="bg-gray-50 p-6 rounded-lg shadow-inner space-y-4">
+            <div>
+              <h3 class="font-semibold text-gray-600">Parties</h3>
+              <p id="parties" class="text-gray-800"></p>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <h3 class="font-semibold text-gray-600">Filing Date</h3>
+                <p id="filing-date" class="text-gray-800"></p>
+              </div>
+              <div>
+                <h3 class="font-semibold text-gray-600">Next Hearing Date</h3>
+                <p id="next-hearing-date" class="text-gray-800"></p>
+              </div>
+            </div>
+            <div>
+              <h3 class="font-semibold text-gray-600">Orders / Judgments</h3>
+              <ul id="orders-list" class="list-disc list-inside mt-2 space-y-2">
+                <!-- PDF links will be inserted here -->
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- We will add our JavaScript here in the next phase -->
+    <script>
+      const caseForm = document.getElementById("case-form");
+      caseForm.addEventListener("submit", function (event) {
+        event.preventDefault(); // Prevent the default form submission
+        const caseType = document.getElemnentById("case-type").value;
+        const caseNumber = document.getElementById("case-number").value;
+        const caseYear = document.getElementById("case-year").value;
+
+        const formData = {
+          type: caseType,
+          number: caseNumber,
+          year: caseYear,
+        };
+
+        console.log("Form submitted", fornmData);
+      });
+    </script>
+  </body>
+</html>
